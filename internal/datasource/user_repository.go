@@ -23,10 +23,13 @@ func (r *userRepository) Save(ctx context.Context, user *domain.User) error {
 }
 
 func (r *userRepository) GetUserByLogin(ctx context.Context, login string) (*domain.User, error) {
-	row := r.Database.pool.QueryRow(ctx, "SELECT uuid FROM users WHERE login=$1", login)
-	var user *domain.User
-	if err := row.Scan(&user); err != nil {
+	var user domain.User
+	if err := r.Database.pool.QueryRow(ctx, "SELECT uuid, login, hash_password FROM users WHERE login=$1", login).Scan(
+		&user.ID,
+		&user.Login,
+		&user.HashPassword,
+	); err != nil {
 		return nil, err
 	}
-	return user, nil
+	return &user, nil
 }

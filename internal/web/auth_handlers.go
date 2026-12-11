@@ -3,7 +3,6 @@ package web
 import (
 	"encoding/json"
 	"net/http"
-	"strings"
 	"tictactoe/internal/domain"
 )
 
@@ -30,18 +29,10 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Authenticate(w http.ResponseWriter, r *http.Request) {
-	authHeader := r.Header.Get("Authorizatin")
-	if authHeader == "" {
-		http.Error(w, "Not authorizated!", http.StatusUnauthorized)
-		return
-
+	username, password, ok := r.BasicAuth()
+	if !ok {
+		http.Error(w, "Пользователь не авторизоване", http.StatusUnauthorized)
 	}
-	parts := strings.Split(authHeader, " ")
-	if parts[0] != "Basic" {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return
-	}
-
 	var user domain.SignUpRequest
 	if err := json.NewDecoder(r.Body).Decode(&user); err != nil {
 		http.Error(w, "Неправильный формат запроса!", http.StatusBadRequest)
