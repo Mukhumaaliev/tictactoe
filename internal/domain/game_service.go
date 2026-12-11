@@ -17,6 +17,7 @@ func NewService(repo GameRepository) GameService {
 
 type GameService interface {
 	CreateGame(ctx context.Context) (*Game, error)
+	GetGame(ctx context.Context, uuid string) (*Game, error)
 	NextMove(ctx context.Context, uuid string, newGame *Game) (*Game, error)
 }
 
@@ -33,24 +34,39 @@ func (s *Service) CreateGame(ctx context.Context) (*Game, error) {
 	return game, nil
 }
 
-func (s *Service) NextMove(ctx context.Context, uuid string, newGame *Game) (*Game, error) {
+func (s *Service) GetGame(ctx context.Context, uuid string) (*Game, error) {
 	game, err := s.repo.Get(ctx, uuid)
 	if err != nil {
 		return nil, err
+	}
+	return game, nil
+}
+
+func (s *Service) NextMove(ctx context.Context, uuid string, newGame *Game) (*Game, error) {
+	game, err := s.repo.Get(ctx, uuid)
+
+	if err != nil {
+		return nil, err
+	}
+	if game.Status != GameStatusInProgress {
+		return nil, errors.New("Игра уже завершена!!")
 	}
 	if err := isValidBoard(game.Board, newGame.Board); err != nil {
 		return nil, err
 	}
 	game.Board = newGame.Board
 	updateGameStatus(game)
-
-	if game.Status != GameStatusInProgress {
-		return game, errors.New("Игра закончилась!")
+	s.repo.Save(ctx, game)
+	if game.Status == GameStatusPlayerWon {
+		return game, errors.New("Игра закончилась! Вы выиграли в этой игре!")
+	}
+	if game.Status == GameStatusDraw {
+		return game, errors.New("Игра закончилась ничьей!")
 	}
 	makeRobotMove(game)
 	s.repo.Save(ctx, game)
-	if game.Status != GameStatusInProgress {
-		return game, errors.New("Игра закончилась!")
+	if game.Status == GameStatusRobotWon {
+		return game, errors.New("Игра закончилась! Робот выиграл!")
 	}
 	return game, nil
 }

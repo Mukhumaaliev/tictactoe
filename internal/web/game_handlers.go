@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"tictactoe/internal/domain"
 )
@@ -20,6 +21,7 @@ func (h *GameHandler) Create(w http.ResponseWriter, r *http.Request) {
 	game, err := h.service.CreateGame(r.Context())
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
 	wgame := DomainToWeb(game)
 	w.Header().Set("Content-Type", "application/json")
@@ -32,20 +34,24 @@ func (h *GameHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 func (h *GameHandler) MakeMove(w http.ResponseWriter, r *http.Request) {
 	uuidstr := r.PathValue("uuid")
-	var wgame *Game
-	if err := json.NewDecoder(r.Body).Decode(&wgame); err != nil {
+	var game Game
+	if err := json.NewDecoder(r.Body).Decode(&game); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-
-	dgame, err := h.service.NextMove(r.Context(), uuidstr, WebToDomain(wgame))
+	dgame, err := h.service.NextMove(r.Context(), uuidstr, WebToDomain(&game))
 	if err != nil {
+		if errors.Is(err, ErrWinRobot) || errors.Is(err, ErrPersonWon) || errors.Is(err, ErrDraw) {
+			http.Error(w, err.Error(), http.StatusOK)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+
 	}
-	wgame = DomainToWeb(dgame)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	if err := json.NewEncoder(w).Encode(wgame); err != nil {
+	if err := json.NewEncoder(w).Encode(DomainToWeb(dgame)); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

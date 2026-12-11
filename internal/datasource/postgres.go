@@ -18,9 +18,9 @@ func NewDatabase(lc fx.Lifecycle, cfg *Config) (*Database, error) {
 		return nil, err
 	}
 	if err = pool.Ping(ctx); err != nil {
+		pool.Close()
 		return nil, err
 	}
-	defer pool.Close()
 	lc.Append(fx.Hook{
 		OnStop: func(ctx context.Context) error {
 			pool.Close()
@@ -29,5 +29,5 @@ func NewDatabase(lc fx.Lifecycle, cfg *Config) (*Database, error) {
 	})
 	return &Database{
 		pool: pool,
-	}, err
+	}, nil
 }

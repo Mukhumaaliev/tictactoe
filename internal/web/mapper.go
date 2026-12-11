@@ -14,8 +14,9 @@ func DomainToWeb(game *domain.Game) *Game {
 }
 
 func WebToDomain(game *Game) *domain.Game {
+	uuid, _ := uuid.Parse(game.UUID)
 	return &domain.Game{
-		UUID:   uuid.MustParse(game.UUID),
+		UUID:   uuid,
 		Board:  game.Board,
 		Status: domain.GameStatus(game.Status),
 	}
